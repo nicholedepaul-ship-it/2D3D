@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sector to Cone Explorer</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Import Map to resolve 'three' module dependencies -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            margin-top: -6px;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
+                    Sector to Solid (HTML Version)
+                </h1>
+                <p class="text-slate-500 mt-1">Explore how 2D geometry shapes 3D objects.</p>
+            </div>
+            
+            <div class="flex bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
+                <button id="btn-explore" class="px-4 py-2 rounded-md text-sm font-medium transition-colors bg-blue-50 text-blue-700">
+                    Explore
+                </button>
+                <button id="btn-challenge" class="px-4 py-2 rounded-md text-sm font-medium transition-colors text-slate-600 hover:bg-slate-50">
+                    Challenge
+                </button>
+            </div>
+        </header>
+
+        <!-- Challenge Banner (Hidden by default) -->
+        <div id="challenge-banner" class="hidden p-4 rounded-xl border-2 bg-amber-50 border-amber-300 transition-all">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h4 id="challenge-title" class="font-bold text-amber-800">Current Challenge</h4>
+                    <p class="text-sm text-slate-600 mt-1">Adjust sliders to create a cone with:</p>
+                    <ul class="text-sm font-mono mt-2 space-y-1">
+                        <li class="flex items-center gap-2">
+                            Height ≈ <span id="target-h">0</span> 
+                            <span id="check-h" class="text-xs text-amber-600"></span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            Base Radius ≈ <span id="target-r">0</span>
+                            <span id="check-r" class="text-xs text-amber-600"></span>
+                        </li>
+                    </ul>
+                </div>
+                <div id="challenge-icon" class="text-4xl">🎯</div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Controls Panel -->
+            <div class="lg:col-span-3 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">Controls</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Radius Input -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-slate-700">Radius (R) / Slant Height</label>
+                            <span id="val-radius" class="text-sm font-mono bg-slate-100 px-2 rounded text-slate-600">8 units</span>
+                        </div>
+                        <input type="range" id="input-radius" min="2" max="10" step="0.5" value="8" class="w-full">
+                    </div>
+                    <!-- Angle Input -->
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-medium text-slate-700">Sector Angle (θ)</label>
+                            <span id="val-angle" class="text-sm font-mono bg-slate-100 px-2 rounded text-slate-600">216°</span>
+                        </div>
+                        <input type="range" id="input-angle" min="10" max="350" step="1" value="216" class="w-full">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2D Visualization -->
+            <div class="lg:col-span-1 relative flex flex-col items-center justify-center p-4 bg-white rounded-xl shadow-sm border border-slate-200">
+                <h3 class="absolute top-4 left-4 font-bold text-slate-700 flex items-center gap-2">
+                    <span class="text-blue-500">○</span> 2D Sector
+                </h3>
+                <div class="w-[300px] h-[300px]">
+                    <svg id="sector-svg" width="300" height="300" viewBox="0 0 300 300">
+                        <!-- Content generated by JS -->
+                        <circle cx="150" cy="150" r="0" fill="none" stroke="#e2e8f0" stroke-dasharray="4 4" id="svg-grid-circle" />
+                        <path id="svg-sector-path" d="" fill="rgba(59, 130, 246, 0.2)" stroke="#3b82f6" stroke-width="2" />
+                        <text id="svg-text-r" x="0" y="0" fill="#1e40af" font-size="12" font-weight="bold"></text>
+                        <text id="svg-text-arc" x="0" y="0" fill="#dc2626" font-size="12" font-weight="bold"></text>
+                    </svg>
+                </div>
+                <div class="text-xs text-slate-400 mt-2 text-center">
+                    Blue Area becomes Cone Surface
+                </div>
+            </div>
+
+            <!-- 3D Visualization -->
+            <div class="lg:col-span-1 relative flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <h3 class="absolute top-4 left-4 z-10 font-bold text-slate-700 flex items-center gap-2">
+                    <span class="text-purple-500">▲</span> 3D Cone
+                </h3>
+                <div id="three-container" class="w-full h-[300px] cursor-move"></div>
+                <div class="absolute bottom-2 right-2 text-[10px] text-slate-400 pointer-events-none">
+                    Drag to rotate • Scroll to zoom
+                </div>
+            </div>
+
+            <!-- Stats Panel -->
+            <div class="lg:col-span-1 bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                <h3 class="font-bold text-slate-700">The Mathematics</h3>
+                
+                <!-- 2D Stats -->
+                <div>
+                    <h4 class="text-xs font-semibold uppercase text-blue-600 tracking-wider mb-2">Sector (2D)</h4>
+                    <div class="bg-white p-3 rounded-lg shadow-sm border border-slate-100 space-y-1">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Radius (R)</span>
+                            <span id="stat-R" class="font-mono font-bold text-slate-700">0</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Angle (θ)</span>
+                            <span id="stat-angle" class="font-mono font-bold text-slate-700">0°</span>
+                        </div>
+                        <div class="w-full h-px bg-slate-100 my-1"></div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Arc Length</span>
+                            <span id="stat-arc" class="font-mono font-bold text-blue-600">0</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400">s = 2πR × (θ/360)</div>
+                    </div>
+                </div>
+
+                <!-- 3D Stats -->
+                <div>
+                    <h4 class="text-xs font-semibold uppercase text-purple-600 tracking-wider mb-2">Cone (3D)</h4>
+                    <div class="bg-white p-3 rounded-lg shadow-sm border border-slate-100 space-y-1">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Slant Height</span>
+                            <span id="stat-slant" class="font-mono font-bold text-slate-700">0</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Base Circumf.</span>
+                            <span id="stat-circum" class="font-mono font-bold text-blue-600">0</span>
+                        </div>
+                        <div class="w-full h-px bg-slate-100 my-1"></div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Base Radius (r)</span>
+                            <span id="stat-r" class="font-mono font-bold text-purple-600">0</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-slate-500">Height (h)</span>
+                            <span id="stat-h" class="font-mono font-bold text-purple-600">0</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400">h = √(R² - r²)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logic Script (Modules for Three.js) -->
+    <script type="module">
+        // Using the import map defined in <head>
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- State ---
+        let state = {
+            radius: 8,
+            angle: 216,
+            mode: 'explore',
+            target: { r: 0, h: 0 }
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            inputR: document.getElementById('input-radius'),
+            inputA: document.getElementById('input-angle'),
+            valR: document.getElementById('val-radius'),
+            valA: document.getElementById('val-angle'),
+            svgSector: document.getElementById('svg-sector-path'),
+            svgGrid: document.getElementById('svg-grid-circle'),
+            svgTextR: document.getElementById('svg-text-r'),
+            svgTextArc: document.getElementById('svg-text-arc'),
+            stats: {
+                R: document.getElementById('stat-R'),
+                angle: document.getElementById('stat-angle'),
+                arc: document.getElementById('stat-arc'),
+                slant: document.getElementById('stat-slant'),
+                circum: document.getElementById('stat-circum'),
+                r: document.getElementById('stat-r'),
+                h: document.getElementById('stat-h'),
+            },
+            challenge: {
+                banner: document.getElementById('challenge-banner'),
+                targetH: document.getElementById('target-h'),
+                targetR: document.getElementById('target-r'),
+                checkH: document.getElementById('check-h'),
+                checkR: document.getElementById('check-r'),
+                title: document.getElementById('challenge-title'),
+                icon: document.getElementById('challenge-icon'),
+                btnExplore: document.getElementById('btn-explore'),
+                btnChallenge: document.getElementById('btn-challenge')
+            }
+        };
+
+        // --- Three.js Variables ---
+        let scene, camera, renderer, coneMesh;
+
+        // --- Logic ---
+
+        function calculateStats(R, angleDeg) {
+            const angleRad = angleDeg * (Math.PI / 180);
+            const arcLength = R * angleRad;
+            const baseRadius = arcLength / (2 * Math.PI);
+            const slantHeight = R;
+            const hSq = slantHeight * slantHeight - baseRadius * baseRadius;
+            const height = Math.sqrt(Math.max(0, hSq));
+            
+            return { arcLength, baseRadius, height, slantHeight };
+        }
+
+        function updateUI() {
+            const { radius, angle } = state;
+            const stats = calculateStats(radius, angle);
+
+            // Update Inputs and Labels
+            els.valR.textContent = `${radius} units`;
+            els.valA.textContent = `${angle}°`;
+
+            // Update Stats Panel
+            els.stats.R.textContent = radius;
+            els.stats.angle.textContent = `${angle}°`;
+            els.stats.arc.textContent = stats.arcLength.toFixed(2);
+            els.stats.slant.textContent = radius;
+            els.stats.circum.textContent = stats.arcLength.toFixed(2);
+            els.stats.r.textContent = stats.baseRadius.toFixed(2);
+            els.stats.h.textContent = stats.height.toFixed(2);
+
+            // Update SVG
+            updateSVG(radius, angle, stats);
+
+            // Update 3D
+            update3D(stats);
+
+            // Update Challenge
+            if (state.mode === 'challenge') updateChallenge(stats);
+        }
+
+        function updateSVG(radius, angle, stats) {
+            const center = 150;
+            const maxRadius = 10;
+            const scale = 140 / maxRadius;
+            const startAngle = -90;
+            const endAngle = startAngle + angle;
+            const startRad = startAngle * (Math.PI / 180);
+            const endRad = endAngle * (Math.PI / 180);
+
+            const x1 = center + radius * scale * Math.cos(startRad);
+            const y1 = center + radius * scale * Math.sin(startRad);
+            const x2 = center + radius * scale * Math.cos(endRad);
+            const y2 = center + radius * scale * Math.sin(endRad);
+
+            const largeArc = angle > 180 ? 1 : 0;
+            const d = [
+                `M ${center} ${center}`,
+                `L ${x1} ${y1}`,
+                `A ${radius * scale} ${radius * scale} 0 ${largeArc} 1 ${x2} ${y2}`,
+                `Z`
+            ].join(' ');
+
+            els.svgSector.setAttribute('d', d);
+            
+            els.svgGrid.setAttribute('r', radius * scale);
+            els.svgGrid.setAttribute('cx', center);
+            els.svgGrid.setAttribute('cy', center);
+
+            // Radius Text
+            els.svgTextR.setAttribute('x', (center + x1)/2 - 10);
+            els.svgTextR.setAttribute('y', (center + y1)/2);
+            els.svgTextR.textContent = `R = ${radius}`;
+
+            // Arc Text
+            if (angle > 20) {
+                const labelX = x2 + (x2 > center ? 10 : -30);
+                const labelY = y2 + (y2 > center ? 20 : -10);
+                els.svgTextArc.setAttribute('x', labelX);
+                els.svgTextArc.setAttribute('y', labelY);
+                els.svgTextArc.textContent = `s = ${stats.arcLength.toFixed(1)}`;
+                els.svgTextArc.style.display = 'block';
+            } else {
+                els.svgTextArc.style.display = 'none';
+            }
+        }
+
+        function init3D() {
+            const container = document.getElementById('three-container');
+            const width = container.clientWidth;
+            const height = 300;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.set(15, 10, 15);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(10, 20, 10);
+            scene.add(dirLight);
+
+            const gridHelper = new THREE.GridHelper(20, 20, 0xe2e8f0, 0xf1f5f9);
+            scene.add(gridHelper);
+
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Resize handle
+            window.addEventListener('resize', () => {
+                const newWidth = container.clientWidth;
+                camera.aspect = newWidth / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(newWidth, height);
+            });
+        }
+
+        function update3D(stats) {
+            if (!scene) return;
+            const { baseRadius, height } = stats;
+
+            if (coneMesh) {
+                scene.remove(coneMesh);
+                coneMesh.geometry.dispose();
+                coneMesh.material.dispose();
+            }
+
+            if (height <= 0.01 || baseRadius <= 0.01) return;
+
+            // Geometry
+            const geometry = new THREE.ConeGeometry(baseRadius, height, 32, 1, true);
+            geometry.translate(0, height / 2, 0); // Pivot at base
+
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0x9333ea, 
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8,
+                shininess: 100
+            });
+
+            coneMesh = new THREE.Mesh(geometry, material);
+
+            // Base outline
+            const baseGeo = new THREE.CircleGeometry(baseRadius, 32);
+            baseGeo.rotateX(-Math.PI / 2);
+            const baseMat = new THREE.MeshBasicMaterial({ color: 0x9333ea, wireframe: true, transparent: true, opacity: 0.3 });
+            coneMesh.add(new THREE.Mesh(baseGeo, baseMat));
+
+            // Edges
+            const edges = new THREE.EdgesGeometry(geometry);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x581c87 }));
+            coneMesh.add(line);
+
+            scene.add(coneMesh);
+        }
+
+        function generateChallenge() {
+             const triples = [
+                {r: 3, h: 4, R: 5},
+                {r: 4, h: 3, R: 5},
+                {r: 5, h: 12, R: 13}, 
+                {r: 6, h: 8, R: 10},
+            ];
+            
+            const choice = triples[Math.floor(Math.random() * triples.length)];
+            let scale = 1;
+            if (choice.R > 10) scale = 10 / choice.R;
+            
+            state.target = {
+                r: Number((choice.r * scale).toFixed(1)),
+                h: Number((choice.h * scale).toFixed(1))
+            };
+
+            // Reset UI
+            state.radius = 5;
+            state.angle = 180;
+            els.inputR.value = 5;
+            els.inputA.value = 180;
+
+            els.challenge.targetH.textContent = state.target.h;
+            els.challenge.targetR.textContent = state.target.r;
+            updateUI();
+        }
+
+        function updateChallenge(stats) {
+            const tolerance = 0.2;
+            const hDiff = Math.abs(stats.height - state.target.h);
+            const rDiff = Math.abs(stats.baseRadius - state.target.r);
+            const isSolved = hDiff < tolerance && rDiff < tolerance;
+
+            if (isSolved) {
+                els.challenge.banner.classList.remove('bg-amber-50', 'border-amber-300');
+                els.challenge.banner.classList.add('bg-green-50', 'border-green-400');
+                els.challenge.title.textContent = "Challenge Complete!";
+                els.challenge.title.classList.remove('text-amber-800');
+                els.challenge.title.classList.add('text-green-700');
+                els.challenge.icon.textContent = "🎉";
+                els.challenge.checkH.innerHTML = `<span class="text-green-600">✓</span>`;
+                els.challenge.checkR.innerHTML = `<span class="text-green-600">✓</span>`;
+            } else {
+                els.challenge.banner.classList.add('bg-amber-50', 'border-amber-300');
+                els.challenge.banner.classList.remove('bg-green-50', 'border-green-400');
+                els.challenge.title.textContent = "Current Challenge";
+                els.challenge.title.classList.add('text-amber-800');
+                els.challenge.title.classList.remove('text-green-700');
+                els.challenge.icon.textContent = "🎯";
+                els.challenge.checkH.textContent = `(Curr: ${stats.height.toFixed(1)})`;
+                els.challenge.checkR.textContent = `(Curr: ${stats.baseRadius.toFixed(1)})`;
+            }
+        }
+
+        // --- Event Listeners ---
+        els.inputR.addEventListener('input', (e) => {
+            state.radius = Number(e.target.value);
+            updateUI();
+        });
+
+        els.inputA.addEventListener('input', (e) => {
+            state.angle = Number(e.target.value);
+            updateUI();
+        });
+
+        els.challenge.btnExplore.addEventListener('click', () => {
+            state.mode = 'explore';
+            els.challenge.banner.classList.add('hidden');
+            els.challenge.btnExplore.classList.add('bg-blue-50', 'text-blue-700');
+            els.challenge.btnExplore.classList.remove('text-slate-600', 'hover:bg-slate-50');
+            els.challenge.btnChallenge.classList.remove('bg-amber-50', 'text-amber-700');
+            els.challenge.btnChallenge.classList.add('text-slate-600', 'hover:bg-slate-50');
+        });
+
+        els.challenge.btnChallenge.addEventListener('click', () => {
+            state.mode = 'challenge';
+            generateChallenge();
+            els.challenge.banner.classList.remove('hidden');
+            els.challenge.btnChallenge.classList.add('bg-amber-50', 'text-amber-700');
+            els.challenge.btnChallenge.classList.remove('text-slate-600', 'hover:bg-slate-50');
+            els.challenge.btnExplore.classList.remove('bg-blue-50', 'text-blue-700');
+            els.challenge.btnExplore.classList.add('text-slate-600', 'hover:bg-slate-50');
+        });
+
+        // --- Init ---
+        init3D();
+        updateUI();
+
+    </script>
+</body>
+</html>
